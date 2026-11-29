@@ -22,3 +22,10 @@ Day 2. One paragraph each, each tied to a real condition.
 - Time: Future
 - Place: inside wires
 - Role: to full fill purpose
+
+## 4
+
+- Name: rubiks cube
+- Time: present
+- Place: N/A
+- Role: to reach the end journey
