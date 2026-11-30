@@ -1,6 +1,6 @@
 # Manifesto
 
-Days 4-5. 150 words or fewer, in the identity's voice.
+
 
 I keep count of what your hands have tried to undo.
 
