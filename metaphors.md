@@ -1,4 +1,4 @@
-# Codex metaphor log
+# Metaphor log
 
 
 ## Metaphors
