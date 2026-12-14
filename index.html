@@ -1,63 +1,740 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Press · Computationally Yours</title>
-<meta name="description" content="A generative press: set the parameters, choose a seed, and print.">
-<link rel="stylesheet" href="press/press.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111110'/%3E%3Crect x='3' y='3' width='14' height='26' fill='%23f7f4ea'/%3E%3Crect x='19' y='3' width='10' height='12' fill='%23db261f'/%3E%3Crect x='19' y='17' width='10' height='12' fill='%23f7f4ea'/%3E%3C/svg%3E">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chromatic Fold | Center POV</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --foreground: #f2efe8;
+      --font-size-base: 16px;
+      --panel: #282b30;
+      --border: #53565d;
+      --accent: #e4edaa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #17191c;
+      color: var(--foreground);
+      font: var(--font-size-base)/1.45 system-ui, sans-serif;
+    }
+    main { width: min(896px, calc(100% - 32px)); margin: 24px auto 36px; }
+    button, input { font: inherit; }
+    .btn, .form-control {
+      min-height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--panel);
+      color: inherit;
+      padding: 5px 11px;
+    }
+    .btn { cursor: pointer; }
+    .btn:hover { border-color: var(--accent); }
+    .btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: #1a2012;
+      border-color: var(--accent);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .form-label, .text-small { font-size: .88rem; }
+    .form-range { margin: 0; accent-color: var(--accent); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .text-destructive { color: #ff9c91; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    #chromatic-fold {
+      display: grid;
+      gap: calc(var(--font-size-base) * .75);
+    }
+    .fold-heading {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-weight: 400;
+      letter-spacing: -.035em;
+    }
+    .fold-views, .fold-arrows {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(var(--font-size-base) * .25);
+    }
+    .fold-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 9rem) minmax(0, 13rem) auto;
+      align-items: end;
+      gap: calc(var(--font-size-base) * 1.25);
+    }
+    .fold-field {
+      display: grid;
+      gap: calc(var(--font-size-base) * .3);
+      min-width: 0;
+    }
+    .fold-field input { width: 100%; }
+    .fold-field input[type="range"] { min-height: 36px; }
+    #chromatic-fold canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1.52;
+      color: color-mix(in srgb, #121626 94%, var(--foreground));
+    }
+    #chromatic-fold[data-view="inside"] canvas {
+      cursor: grab;
+      touch-action: none;
+    }
+    #chromatic-fold[data-view="inside"] canvas:active { cursor: grabbing; }
+    #chromatic-fold [hidden] { display: none; }
+    @media (max-width: 575px) {
+      #chromatic-fold canvas { aspect-ratio: 1.07; }
+      .fold-controls {
+        grid-template-columns: minmax(0, 9rem) minmax(0, 13rem);
+        gap: calc(var(--font-size-base) * .75);
+      }
+      .fold-look { grid-column: 1 / -1; }
+    }
+    @media (pointer: coarse) {
+      .btn, .form-control, .fold-field input[type="range"] {
+        min-height: 44px;
+      }
+    }
+  </style>
 </head>
 <body>
-<header class="top">
-  <div class="id"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><div><b id="identity">Loading…</b><span id="title"></span></div></div>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="press" aria-selected="true">Press</button>
-    <button role="tab" data-tab="sheet" aria-selected="false">Sheet</button>
-    <button role="tab" data-tab="about" aria-selected="false">About</button>
-  </nav>
-</header>
-
 <main>
-  <section id="tab-press" class="tab press">
-    <aside class="controls">
-      <div class="seedbox">
-        <label for="seed">Seed</label>
-        <div class="seedrow">
-          <button type="button" id="seed-prev" aria-label="Previous seed">←</button>
-          <input id="seed" type="text" inputmode="numeric" spellcheck="false">
-          <button type="button" id="seed-next" aria-label="Next seed">→</button>
-          <button type="button" id="seed-rand" aria-label="Random seed" title="Random seed">⚄</button>
+  <div id="chromatic-fold">
+    <h1 class="fold-heading">Chromatic Fold</h1>
+
+    <div class="fold-views" role="group" aria-label="Viewpoint">
+      <button class="btn" id="fold-inside" type="button" aria-pressed="true">
+        Center POV
+      </button>
+      <button class="btn" id="fold-outside" type="button" aria-pressed="false">
+        Outside view
+      </button>
+    </div>
+
+    <canvas role="img" aria-label="From inside the center hole, colored tiles twist around you toward a distant opening."></canvas>
+
+    <div class="fold-controls">
+      <div class="fold-field">
+        <label class="form-label" for="fold-number">Enter a number</label>
+        <input
+          class="form-control tabular-nums"
+          id="fold-number"
+          type="text"
+          inputmode="decimal"
+          spellcheck="false"
+          autocomplete="off"
+          value="12345789"
+          aria-describedby="fold-error"
+        >
+      </div>
+
+      <div class="fold-field">
+        <label class="form-label" for="fold-twist">Twist the tiles</label>
+        <input class="form-range" id="fold-twist" type="range" min="-100" max="100" value="0">
+      </div>
+
+      <div class="fold-field fold-look" id="fold-look">
+        <span class="form-label" id="fold-look-label">Look around</span>
+        <div class="fold-arrows" role="group" aria-labelledby="fold-look-label">
+          <button class="btn" type="button" data-look="left" aria-label="Look left">←</button>
+          <button class="btn" type="button" data-look="up" aria-label="Look up">↑</button>
+          <button class="btn" type="button" data-look="down" aria-label="Look down">↓</button>
+          <button class="btn" type="button" data-look="right" aria-label="Look right">→</button>
         </div>
       </div>
-      <div id="params"></div>
-      <button type="button" class="ghost" id="reset">Reset to defaults</button>
-    </aside>
-    <div class="stage-wrap">
-      <div class="stage" id="stage" aria-live="polite"></div>
-      <div class="bar">
-        <span class="status" id="status"></span>
-        <span class="actions">
-          <button type="button" class="primary" id="dl-svg">Download SVG</button>
-          <span class="png"><button type="button" id="dl-png">Download PNG</button><select id="ppi" aria-label="PNG resolution"><option value="72">screen</option><option value="150">150 PPI</option><option value="300" selected>300 PPI</option></select></span>
-          <button type="button" id="copy-link">Copy link</button>
-        </span>
-      </div>
     </div>
-  </section>
 
-  <section id="tab-sheet" class="tab sheet" hidden>
-    <div class="sheet-head"><p>Twenty seeds with the current parameters. Choose one to open it in the press.</p><span><button type="button" id="sheet-prev">← Previous 20</button><button type="button" id="sheet-next">Next 20 →</button></span></div>
-    <div class="grid" id="grid"></div>
-  </section>
-
-  <section id="tab-about" class="tab about" hidden>
-    <article id="about"></article>
-  </section>
+    <div class="text-small text-destructive" id="fold-error" role="alert" hidden>
+      Enter a number, such as 27 or 3.5.
+    </div>
+    <span class="sr-only" aria-live="polite"></span>
+  </div>
 </main>
 
-<footer class="foot"><span>A generative press · Computationally Yours · Srishti Manipal Institute · Interim 2026</span><a id="repo-link" href="#">Repository</a></footer>
+<script>
+(() => {
+  const root = document.getElementById('chromatic-fold');
+  const canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const number = root.querySelector('#fold-number');
+  const twist = root.querySelector('#fold-twist');
+  const inside = root.querySelector('#fold-inside');
+  const outside = root.querySelector('#fold-outside');
+  const look = root.querySelector('#fold-look');
+  const error = root.querySelector('#fold-error');
+  const status = root.querySelector('[aria-live]');
+  const TAU = Math.PI * 2;
 
-<script type="module" src="press/press.js"></script>
+  const pigments = [
+    [255, 78, 68], [255, 156, 52], [255, 224, 95],
+    [99, 232, 169], [91, 159, 255], [237, 232, 211]
+  ];
+
+  let seed = number.value;
+  let view = 'inside';
+  let yaw = .14;
+  let pitch = -.09;
+  let drag;
+  let design;
+  let frame;
+  let feedback;
+  let texture;
+
+  // The same input number always produces the same fold.
+  function randomFor(key) {
+    let state = 2166136261;
+    for (const digit of key) {
+      state = Math.imul(state ^ digit.charCodeAt(0), 16777619);
+    }
+    return () => {
+      state = (state + 0x6D2B79F5) | 0;
+      let value = Math.imul(state ^ (state >>> 15), 1 | state);
+      value ^= value + Math.imul(value ^ (value >>> 7), 61 | value);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function createDesign(key) {
+    const random = randomFor(key);
+    const palette = pigments.slice();
+
+    for (let i = palette.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [palette[i], palette[j]] = [palette[j], palette[i]];
+    }
+
+    return {
+      palette,
+      sectors: [18, 20, 24, 28][Math.floor(random() * 4)],
+      rings: 11 + Math.floor(random() * 4),
+      power: 2 + random() * 3,
+      turn: (random() < .5 ? -1 : 1) * (1.55 + random() * 1.5),
+      tilt: random() * TAU,
+      phase: random() * TAU,
+      wobble: .055 + random() * .095,
+      lobes: random() < .55 ? 3 : 4,
+      offset: 14 + random() * 34,
+      pattern: Math.floor(random() * 4)
+    };
+  }
+
+  function canonicalNumber(text) {
+    const match = /^([+-]?)(?:(\d+)(?:[.,](\d*))?|[.,](\d+))$/.exec(text.trim());
+    if (!match) return null;
+
+    const whole = (match[2] || '').replace(/^0+/, '') || '0';
+    const fraction = (match[3] || match[4] || '').replace(/0+$/, '');
+    const sign = match[1] === '-' && (whole !== '0' || fraction) ? '-' : '';
+
+    return sign + whole + (fraction ? '.' + fraction : '');
+  }
+
+  function tone(rgb, light, lift = 0) {
+    const channels = rgb.map(channel =>
+      Math.max(0, Math.min(255, Math.round(channel * light + lift)))
+    );
+    return 'rgb(' + channels.join(',') + ')';
+  }
+
+  function pigmentAt(ring, sector) {
+    const {sectors, pattern, palette} = design;
+    const stripe = Math.floor(sector * 6 / sectors);
+    const index = stripe + Math.floor(ring / 2) * (pattern % 3 + 1) + pattern;
+    return palette[index % palette.length];
+  }
+
+  function grit() {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 192;
+    const surface = tile.getContext('2d');
+    const bitmap = surface.createImageData(192, 192);
+    const random = randomFor('paper');
+
+    for (let i = 0; i < bitmap.data.length; i += 4) {
+      const shade = random() < .54 ? 0 : 255;
+      bitmap.data[i] = bitmap.data[i + 1] = bitmap.data[i + 2] = shade;
+      bitmap.data[i + 3] = Math.floor(random() * 25);
+    }
+
+    surface.putImageData(bitmap, 0, 0);
+    return ctx.createPattern(tile, 'repeat');
+  }
+
+  function draw() {
+    frame = undefined;
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+
+    const density = Math.min(window.devicePixelRatio || 1, 3);
+    const pixelWidth = Math.round(box.width * density);
+    const pixelHeight = Math.round(box.height * density);
+
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+
+    const scale = Math.min(box.width, box.height) / 490;
+    const width = box.width / scale;
+    const height = box.height / scale;
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const base = getComputedStyle(canvas).color;
+    const control = Number(twist.value) / 100;
+
+    if (view === 'inside') {
+      drawInside(width, height, base, control);
+    } else {
+      drawOutside(width, height, base, control);
+    }
+
+    texture ||= grit();
+    ctx.fillStyle = texture;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function drawOutside(width, height, base, control) {
+    const cx = width / 2;
+    const cy = height / 2;
+    const background = ctx.createRadialGradient(cx, cy, 30, cx, cy, width * .64);
+
+    background.addColorStop(0, '#313145');
+    background.addColorStop(.57, base);
+    background.addColorStop(1, '#0a0e18');
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = 'rgba(206, 222, 248, .095)';
+    ctx.lineWidth = 1;
+    for (let r = 246; r < width * .7; r += 25) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r * .68, design.tilt / 16, 0, TAU);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(220, 229, 248, .22)';
+    for (let x = 23; x < width - 16; x += 24) {
+      for (let y = 23; y < height - 16; y += 24) {
+        if (Math.hypot(x - cx, y - cy) > 231) ctx.fillRect(x, y, 1.1, 1.1);
+      }
+    }
+
+    const {sectors, rings, power, phase, wobble, tilt, lobes, offset} = design;
+    const turn = design.turn + control * 2.45;
+    const angleStep = TAU / sectors;
+
+    function point(depth, angle) {
+      const phi = angle + tilt + depth * turn + control * .65;
+      const radius = 209 * Math.exp(-depth * 2.84);
+      const contour = Math.pow(
+        Math.pow(Math.abs(Math.cos(angle)), power) +
+        Math.pow(Math.abs(Math.sin(angle)), power),
+        -1 / power
+      );
+      const ripple = 1 + wobble * Math.sin(lobes * angle + phase + depth * 3);
+      const bend = 1 - Math.pow(1 - depth, 2.4);
+      const drift = bend * offset;
+
+      return [
+        cx + drift * Math.cos(phase + bend * .9) + radius * contour * ripple * Math.cos(phi),
+        cy + drift * Math.sin(phase + bend * .9) + radius * contour * ripple * Math.sin(phi) * .88
+      ];
+    }
+
+    function traceTile(outer, inner, start, end) {
+      const detail = 6;
+      ctx.beginPath();
+      ctx.moveTo(...point(outer, start));
+
+      for (let step = 1; step <= detail; step++) {
+        ctx.lineTo(...point(outer, start + (end - start) * step / detail));
+      }
+      for (let step = 1; step <= detail; step++) {
+        ctx.lineTo(...point(outer + (inner - outer) * step / detail, end));
+      }
+      for (let step = 1; step <= detail; step++) {
+        ctx.lineTo(...point(inner, end - (end - start) * step / detail));
+      }
+      for (let step = 1; step <= detail; step++) {
+        ctx.lineTo(...point(inner - (inner - outer) * step / detail, start));
+      }
+
+      ctx.closePath();
+    }
+
+    const shadow = ctx.createRadialGradient(cx + 10, cy + 15, 135, cx + 10, cy + 15, 265);
+    shadow.addColorStop(0, 'rgba(0, 0, 0, .86)');
+    shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shadow;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.beginPath();
+    ctx.moveTo(...point(0, 0));
+    for (let i = 1; i <= sectors * 6; i++) {
+      ctx.lineTo(...point(0, i * angleStep / 6));
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#0a0c15';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(185, 198, 232, .32)';
+    ctx.lineWidth = 1.35;
+    ctx.stroke();
+
+    for (let ring = 0; ring < rings; ring++) {
+      const outer = (ring + .035) / rings;
+      const inner = (ring + .965) / rings;
+
+      for (let sector = 0; sector < sectors; sector++) {
+        const start = (sector + .032) * angleStep;
+        const end = (sector + .968) * angleStep;
+        const middle = (start + end) / 2;
+        const color = pigmentAt(ring, sector);
+        const alternating = (ring + sector) % 2 === 0 ? 1 : .51;
+        const exposure = (.96 - outer * .59) *
+          (.84 + .16 * Math.cos(middle + tilt + outer * turn + 1.75));
+        const light = alternating * exposure;
+
+        const gradient = ctx.createLinearGradient(
+          ...point(outer, middle),
+          ...point(inner, middle)
+        );
+        gradient.addColorStop(0, tone(color, light * 1.12, 12 * (1 - outer)));
+        gradient.addColorStop(.14, tone(color, light));
+        gradient.addColorStop(.79, tone(color, light * .87));
+        gradient.addColorStop(1, tone(color, light * .54));
+
+        traceTile(outer, inner, start, end);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(...point(outer, start));
+        for (let step = 1; step <= 6; step++) {
+          ctx.lineTo(...point(outer, start + (end - start) * step / 6));
+        }
+        ctx.strokeStyle = `rgba(255, 251, 224, ${.44 * light})`;
+        ctx.lineWidth = .85;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // The center POV projects the tunnel walls from the camera inside the fold.
+  function drawInside(width, height, base, control) {
+    const {sectors, rings, power, turn, tilt, wobble, lobes, phase} = design;
+    const step = TAU / sectors;
+    const focal = height * .69;
+    const cosYaw = Math.cos(yaw);
+    const sinYaw = Math.sin(yaw);
+    const cosPitch = Math.cos(pitch);
+    const sinPitch = Math.sin(pitch);
+    const near = .055;
+
+    function wall(distance, angle) {
+      const reach = Math.max(0, distance);
+      const theta = -angle + tilt * .3 -
+        (1 - reach) * (turn + control * 2.45) - control * .65;
+      const square = Math.pow(
+        Math.pow(Math.abs(Math.cos(angle)), power + .55) +
+        Math.pow(Math.abs(Math.sin(angle)), power + .55),
+        -1 / (power + .55)
+      );
+      const wave = 1 + wobble * .58 * Math.sin(lobes * angle + phase + (1 - reach) * 3);
+      const radius = (.52 + reach * 1.54) * square * wave;
+
+      const x = radius * Math.cos(theta) + Math.sin(phase) * reach * .19;
+      const y = radius * Math.sin(theta) * .90 + Math.cos(phase) * reach * .19;
+      const z = .26 + distance * 7;
+      const side = x * cosYaw - z * sinYaw;
+      const forward = x * sinYaw + z * cosYaw;
+
+      return [
+        side,
+        y * cosPitch - forward * sinPitch,
+        y * sinPitch + forward * cosPitch
+      ];
+    }
+
+    function project([x, y, z]) {
+      return [width / 2 + x * focal / z, height / 2 - y * focal / z];
+    }
+
+    function trace(points) {
+      // Clip polygons in front of the camera before dividing by depth.
+      const clipped = [];
+
+      for (let i = 0; i < points.length; i++) {
+        const from = points[i];
+        const to = points[(i + 1) % points.length];
+        const visible = from[2] >= near;
+        if (visible) clipped.push(from);
+
+        if (visible !== (to[2] >= near)) {
+          const ratio = (near - from[2]) / (to[2] - from[2]);
+          clipped.push([
+            from[0] + (to[0] - from[0]) * ratio,
+            from[1] + (to[1] - from[1]) * ratio,
+            near
+          ]);
+        }
+      }
+
+      if (clipped.length < 3) return null;
+      const screen = clipped.map(project);
+
+      if (
+        screen.every(([x]) => x < 0) ||
+        screen.every(([x]) => x > width) ||
+        screen.every(([, y]) => y < 0) ||
+        screen.every(([, y]) => y > height)
+      ) return null;
+
+      ctx.beginPath();
+      ctx.moveTo(...screen[0]);
+      for (const point of screen.slice(1)) ctx.lineTo(...point);
+      ctx.closePath();
+
+      return screen;
+    }
+
+    function section(front, back, start, end) {
+      const points = [];
+      const samples = 4;
+
+      for (let i = 0; i <= samples; i++) {
+        points.push(wall(front, start + (end - start) * i / samples));
+      }
+      for (let i = 1; i <= samples; i++) {
+        points.push(wall(front + (back - front) * i / samples, end));
+      }
+      for (let i = 1; i <= samples; i++) {
+        points.push(wall(back, end - (end - start) * i / samples));
+      }
+      for (let i = 1; i < samples; i++) {
+        points.push(wall(back + (front - back) * i / samples, start));
+      }
+
+      return points;
+    }
+
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw the distant opening and clip the stars to its silhouette.
+    const mouth = Array.from({length: sectors * 5}, (_, i) =>
+      wall(1, i * TAU / (sectors * 5))
+    );
+    const opening = trace(mouth);
+
+    if (opening) {
+      const center = opening.reduce(
+        ([sumX, sumY], [x, y]) => [
+          sumX + x / opening.length,
+          sumY + y / opening.length
+        ],
+        [0, 0]
+      );
+      const aperture = ctx.createRadialGradient(...center, 2, ...center, height * .27);
+      aperture.addColorStop(0, tone(design.palette[0], .14, 38));
+      aperture.addColorStop(.73, base);
+      aperture.addColorStop(1, tone(design.palette[1], .62, 42));
+      ctx.fillStyle = aperture;
+      ctx.fill();
+
+      ctx.strokeStyle = tone(design.palette[1], .76, 42);
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.clip();
+
+      const random = randomFor(seed + ' exit');
+      for (let i = 0; i < 95; i++) {
+        const radius = Math.sqrt(random()) * height * .31;
+        const angle = random() * TAU;
+        const pointSize = .5 + random() * 1.4;
+        ctx.fillStyle = tone(design.palette[i % 6], .38 + random() * .5, 30);
+        ctx.fillRect(
+          center[0] + radius * Math.cos(angle),
+          center[1] + radius * Math.sin(angle),
+          pointSize,
+          pointSize
+        );
+      }
+
+      ctx.restore();
+    }
+
+    // Paint the tile rings from the distant opening toward the viewer.
+    for (let row = 0; row < rings + 3; row++) {
+      const front = row < rings ? 1 - row / rings : -(row - rings) * .09;
+      const back = row < rings ? 1 - (row + 1) / rings : front - .09;
+      const spacing = (front - back) * .055;
+      const band = Math.min(row, rings - 1);
+
+      for (let sector = 0; sector < sectors; sector++) {
+        const start = sector * step;
+        const end = start + step;
+        const lit = .76 + .24 * Math.cos(start + phase + front * 1.6);
+        const checker = (row + sector) % 2 === 0 ? 1 : .66;
+        const illumination =
+          (.67 + Math.max(0, front) * .24 + Math.min(0, front) * 1.05) * lit * checker;
+        const color = pigmentAt(band, sector);
+
+        if (trace(section(front, back, start, end))) {
+          ctx.fillStyle = tone(color, .035, 9);
+          ctx.fill();
+        }
+
+        const tile = trace(section(
+          front - spacing,
+          back + spacing,
+          start + step * .038,
+          end - step * .038
+        ));
+        if (!tile) continue;
+
+        const minimum = Math.max(0, Math.min(...tile.map(([, y]) => y)));
+        const maximum = Math.min(height, Math.max(...tile.map(([, y]) => y)));
+        const glaze = ctx.createLinearGradient(0, minimum, 0, Math.max(minimum + .1, maximum));
+
+        glaze.addColorStop(0, tone(color, illumination * 1.17, 22));
+        glaze.addColorStop(.17, tone(color, illumination, 11));
+        glaze.addColorStop(.72, tone(color, illumination * .91, 6));
+        glaze.addColorStop(1, tone(color, illumination * .55, 10));
+        ctx.fillStyle = glaze;
+        ctx.fill();
+
+        ctx.strokeStyle = tone(color, illumination * 1.18, 22);
+        ctx.lineWidth = .67;
+        ctx.stroke();
+      }
+    }
+
+    const shade = ctx.createRadialGradient(
+      width / 2, height / 2, height * .16,
+      width / 2, height / 2, width * .66
+    );
+    shade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    shade.addColorStop(1, 'rgba(0, 0, 0, .45)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function requestDraw() {
+    if (frame === undefined) frame = requestAnimationFrame(draw);
+  }
+
+  function applyView(next) {
+    view = next;
+    const interior = view === 'inside';
+    root.dataset.view = view;
+
+    inside.setAttribute('aria-pressed', String(interior));
+    outside.setAttribute('aria-pressed', String(!interior));
+    look.hidden = !interior;
+
+    canvas.setAttribute('aria-label', interior
+      ? 'From inside the center hole, colored tiles twist around you toward a distant opening.'
+      : 'From outside, colored tiles fold into a spiral and recede to a hole in the center.'
+    );
+
+    requestDraw();
+  }
+
+  function aim(horizontal, vertical) {
+    yaw = Math.max(-.94, Math.min(.94, horizontal));
+    pitch = Math.max(-.76, Math.min(.76, vertical));
+    requestDraw();
+  }
+
+  inside.addEventListener('click', () => applyView('inside'));
+  outside.addEventListener('click', () => applyView('outside'));
+
+  const turns = {
+    left: [-.22, 0],
+    right: [.22, 0],
+    up: [0, .20],
+    down: [0, -.20]
+  };
+
+  look.addEventListener('click', event => {
+    const direction = event.target.closest('button[data-look]')?.dataset.look;
+    if (!direction) return;
+
+    const [horizontal, vertical] = turns[direction];
+    aim(yaw + horizontal, pitch + vertical);
+  });
+
+  canvas.addEventListener('pointerdown', event => {
+    if (view !== 'inside' || !event.isPrimary || event.button !== 0) return;
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY};
+    canvas.setPointerCapture(event.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+
+    const sensitivity = 3 / canvas.getBoundingClientRect().height;
+    aim(
+      yaw - (event.clientX - drag.x) * sensitivity,
+      pitch + (event.clientY - drag.y) * sensitivity
+    );
+
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+  });
+
+  canvas.addEventListener('lostpointercapture', () => { drag = undefined; });
+
+  number.addEventListener('input', () => {
+    const value = canonicalNumber(number.value);
+    clearTimeout(feedback);
+    error.hidden = true;
+    number.removeAttribute('aria-invalid');
+
+    if (value === null || value === seed) return;
+
+    seed = value;
+    design = createDesign(seed);
+    requestDraw();
+
+    feedback = setTimeout(() => {
+      status.textContent = 'Artwork updated for ' + seed + '.';
+    }, 300);
+  });
+
+  function validate() {
+    const invalid = canonicalNumber(number.value) === null;
+    error.hidden = !invalid;
+
+    if (invalid) number.setAttribute('aria-invalid', 'true');
+    else number.removeAttribute('aria-invalid');
+  }
+
+  number.addEventListener('blur', validate);
+  number.addEventListener('keydown', event => {
+    if (event.key === 'Enter') validate();
+  });
+
+  twist.addEventListener('input', requestDraw);
+  new ResizeObserver(requestDraw).observe(canvas);
+
+  design = createDesign(seed);
+  applyView('inside');
+})();
+</script>
 </body>
 </html>
