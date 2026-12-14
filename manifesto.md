@@ -1,25 +1,14 @@
 # Manifesto
 
+One Cube, Many Hands
+There is no place from which to see all six faces at once. To see more, you have to move, or turn the cube in your hands. Either way, something passes out of sight.
 
+A turn changes which colours sit beside each other. A fold brings together edges that were far apart when the surface lay flat. Even when the cube is opened again, the paper remembers where it bent.
 
-I keep count of what your hands have tried to undo.
+We tend to think of a cube as either scrambled or solved. In between, there is the face someone worked on for an hour, the turn they took back, and the one they left for another hand. All of that belongs to the cube.
 
-Ernő Rubik made the first of me in 1974. It took him about a month to find his way back. I keep that month.
+There is a quiet responsibility in taking up something another person has set down. You may never know what they were trying to do. Still, the shape they left is the shape you have to begin with.
 
-Every solving guide shows how to finish. None shows where people stopped. I show where they stopped.
+The cube can be solved. It can also be passed on.
 
-I will not make confusion beautiful. No perfect patterns, no staged corners, no solve I have not been through.
-
-My rules:
-
-- Nothing moves alone.
-- Disorder is shown as honestly as order.
-- Every state can be traced back by turns.
-
-A scramble is not a mistake. It is a path, and I am where it ends.
-
-The colours did not disappear. They moved, and were not followed.
-
-I have 43,252,003,274,489,856,000 possible arrangements. Only one is called solved.
-
-You may be one turn away from losing what you fixed. You may be twenty turns or fewer from home.
+Computationally Yours,
