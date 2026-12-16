@@ -7,6 +7,8 @@ Srishti Manipal Institute, Interim 2026.
 
 **The press:** https://[username].github.io/[repository]/ — set the dials, choose a seed, download.
 
+[Open One Cube. Many Hands. on GitHub Pages](https://aryaus19-pixel.github.io/Interim-project/one-cube-many-hands/)
+
 ## The work
 
 [Two or three sentences on what the system makes and the artefact in the exhibition.]
